@@ -1,36 +1,118 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StudyHub
 
-## Getting Started
+**Connecting Students, Teachers & Institutions.**
 
-First, run the development server:
+StudyHub is a multi-institution academic collaboration SaaS platform built with Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, and Supabase (PostgreSQL, Auth, Storage, and Row Level Security).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Core Capabilities
+
+- **Public Marketing Website**: Landing page, platform features, audience workflows, about, contact, privacy, terms, and interactive dashboard preview.
+- **Multi-Institution Tenant Isolation**: Shared PostgreSQL database isolated by `institution_id`, Row Level Security policies, cross-institution integrity triggers, and active account/institution status enforcement.
+- **Four Role-Based Dashboards**:
+  - **Institution Admin (`/admin`)**: Student & teacher provisioning/invites, academic structure (departments, programs, classes, subjects, teacher assignments, enrollments), announcements, fee notices in PKR, examination date sheets, weekly timetables, campus events, and institution settings/logo.
+  - **Teacher (`/teacher`)**: Assigned classes & student rosters, course outlines with weekly topics & syllabus upload, study materials (notes, PDFs, presentations, docs, links, past papers), assignments & submission review with marks/feedback, class announcements, and subject Q&A replies.
+  - **Student (`/student`)**: Personalized overview, enrolled subject hubs, searchable study materials with inline preview & bookmarks, assignment uploads & feedback tracking, academic calendar (weekly timetable, exams, deadlines, events), centralized read/unread notifications & PKR fee notices, and profile settings.
+  - **Platform Owner (`/owner`)**: Registered institution metrics, tenant search, details inspection, and institution activation/suspension.
+
+## Project Structure
+
+```text
+StudyHub/
+├── app/
+│   ├── (marketing)/         # Public marketing website pages
+│   ├── (auth)/              # Sign in, institution registration, password reset, status
+│   ├── (dashboard)/
+│   │   ├── owner/           # Platform owner console
+│   │   ├── admin/           # Institution admin dashboard
+│   │   ├── teacher/         # Teacher dashboard
+│   │   └── student/         # Student dashboard
+│   ├── auth/callback/       # PKCE/OTP verification & onboarding completion
+│   └── api/                 # Server-side Zod-validated route handlers & signed downloads
+├── components/
+│   ├── ui/                  # shadcn/ui primitives
+│   ├── marketing/           # Navbar, footer, interactive preview
+│   ├── dashboard/           # Shared shell, nav config, role-specific client views
+│   └── shared/              # Logo, empty states, pagination, file preview modal
+├── lib/
+│   ├── auth/                # Session, role guards, unread notifications counter
+│   ├── supabase/            # Browser, server, middleware, and admin clients
+│   ├── validations/         # Zod schemas
+│   ├── notifications.ts     # Notification dispatcher
+│   ├── storage.ts           # File validation, uploads, signed URLs
+│   └── utils.ts             # Formatting & role routing helpers
+├── supabase/
+│   ├── migrations/          # PostgreSQL schema, triggers, RLS, and Storage buckets
+│   └── seed.sql             # Base structural SQL seed for StudyHub Demo University
+├── scripts/
+│   └── seed-demo.ts         # Secure environment-driven demo user & dataset provisioning
+└── .env.example
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Install dependencies**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   npm install
+   ```
 
-## Learn More
+2. **Configure environment variables**
 
-To learn more about Next.js, take a look at the following resources:
+   Copy `.env.example` to `.env.local` and fill in your Supabase credentials:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   cp .env.example .env.local
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   Required variables:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+   - `SUPABASE_SERVICE_ROLE_KEY` (server-side only — never expose to browser)
+   - `NEXT_PUBLIC_APP_URL`
 
-## Deploy on Vercel
+3. **Apply Supabase database migrations & storage buckets**
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   Run both SQL migration files inside your Supabase SQL Editor (or via `supabase db push` after linking):
+   - `supabase/migrations/202612020001_initial_schema.sql`
+   - `supabase/migrations/202612020002_rls_and_storage.sql`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. **Configure Supabase Auth Redirect URLs**
+
+   In Supabase Dashboard → **Authentication → URL Configuration**:
+   - Set **Site URL** to your local or Vercel URL (`http://localhost:3000` or `https://your-app.vercel.app`)
+   - Add Redirect URL: `http://localhost:3000/auth/callback` and `https://your-app.vercel.app/auth/callback`
+
+5. **Provision Demonstration Data (`StudyHub Demo University`)**
+
+   Set the `DEMO_*` variables in `.env.local` and run:
+
+   ```bash
+   npm run seed:demo
+   ```
+
+   This creates:
+   - **StudyHub Demo University**
+   - 1 Platform Owner, 1 Institution Admin, 5 Teachers, 15 Students
+   - 2 Departments (`CS`, `BBA`), 2 Programs, 3 Classes, 6 Subjects
+   - Course outlines, study materials in private Storage, assignments & reviewed submissions, PKR fee notices, exam date sheets, weekly timetables, events, announcements, Q&A threads, and notifications.
+
+6. **Run the development server**
+
+   ```bash
+   npm run dev
+   ```
+
+## Verification Commands
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
+
+## Deployment (GitHub & Vercel)
+
+1. Push the repository to GitHub (`main` branch).
+2. Import the repository in **Vercel**.
+3. Configure the environment variables from `.env.example` in Vercel Project Settings (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL`).
+4. Deploy to production and add your production Vercel domain `/auth/callback` to Supabase Auth Redirect URLs.
